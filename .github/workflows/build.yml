@@ -42,10 +42,10 @@ jobs:
               }
               signingConfigs {
                   release {
-                      storeFile file('updater.jks')
-                      storePassword 'updater123'
+                      storeFile file(System.getenv('KEYSTORE_FILE'))
+                      storePassword System.getenv('KEYSTORE_PASSWORD')
                       keyAlias 'updater'
-                      keyPassword 'updater123'
+                      keyPassword System.getenv('KEYSTORE_PASSWORD')
                   }
               }
               buildTypes {
@@ -669,7 +669,6 @@ jobs:
               <color name="accent2">#C026D3</color>
           </resources>
           EOF_X
-          echo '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' | base64 -d > app/updater.jks
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -677,8 +676,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Signaturschlüssel (nur aus GitHub-Secrets)
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
       - run: gradle assembleRelease
         working-directory: src
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - run: cp src/app/build/outputs/apk/release/app-release.apk updater.apk
       - run: gh release create "v${{ github.run_number }}" updater.apk --repo "${{ github.repository }}" --title "Updater ${{ github.run_number }}" --latest
         env:
