@@ -208,6 +208,7 @@ jobs:
                       a.tvVersion = tile.findViewById(R.id.version);
                       a.tvStatus = tile.findViewById(R.id.status);
                       tile.setOnClickListener(v -> startUpdates(a));
+                      tile.setOnFocusChangeListener((v, f) -> v.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(150).start());
                   }
                   findViewById(R.id.btnAll).setOnClickListener(v -> startUpdates(null));
                   findViewById(R.id.btnCheck).setOnClickListener(v -> check());
@@ -243,7 +244,7 @@ jobs:
                   for (App a : apps) {
                       a.installed = installedVersion(a.pkg);
                       a.tvVersion.setText(a.installed == null ? "Nicht installiert" : a.installed);
-                      setStatus(a, "Prüfe …", 0xFF2C2F36, 0xFFB4B2A9);
+                      setStatus(a, "Prüfe …", 0xFF232842, 0xFF94A3B8);
                       new Thread(() -> fetchLatest(a)).start();
                   }
                   lastCheck.setText("Zuletzt geprüft " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date()));
@@ -276,7 +277,7 @@ jobs:
                       a.apkUrl = url;
                       ui.post(() -> showResult(a));
                   } catch (Exception e) {
-                      ui.post(() -> setStatus(a, "Keine Verbindung", 0xFFFCEBEB, 0xFF791F1F));
+                      ui.post(() -> setStatus(a, "Keine Verbindung", 0xFF3B1424, 0xFFFDA4AF));
                   }
               }
 
@@ -285,17 +286,17 @@ jobs:
                   if (a.latest != null) a.tvVersion.setText(inst + "  →  " + a.latest);
                   if (a.apkUrl == null) {
                       a.updateAvailable = false;
-                      setStatus(a, "Keine APK gefunden", 0xFFFCEBEB, 0xFF791F1F);
+                      setStatus(a, "Keine APK gefunden", 0xFF3B1424, 0xFFFDA4AF);
                   } else if (a.installed == null) {
                       a.updateAvailable = true;
-                      setStatus(a, "Installieren", 0xFFFAEEDA, 0xFF633806);
+                      setStatus(a, "Installieren", 0xFF3A2A0A, 0xFFFCD34D);
                   } else if (a.latest != null && compare(a.latest, cleanVersion(a.installed)) > 0) {
                       a.updateAvailable = true;
-                      setStatus(a, "Update da", 0xFFFAEEDA, 0xFF633806);
+                      setStatus(a, "Update da", 0xFF3A2A0A, 0xFFFCD34D);
                   } else {
                       a.updateAvailable = false;
                       a.tvVersion.setText(inst);
-                      setStatus(a, "Aktuell", 0xFFEAF3DE, 0xFF27500A);
+                      setStatus(a, "Aktuell", 0xFF0F2E25, 0xFF6EE7B7);
                   }
               }
 
@@ -326,7 +327,7 @@ jobs:
               private void installNext() {
                   App a = queue.poll();
                   if (a == null) return;
-                  setStatus(a, "Lädt …", 0xFFE6F1FB, 0xFF0C447C);
+                  setStatus(a, "Lädt …", 0xFF0E2A3A, 0xFF67E8F9);
                   new Thread(() -> download(a)).start();
               }
 
@@ -353,7 +354,7 @@ jobs:
                                   int pct = (int) (done * 100 / total);
                                   if (pct != lastPct) {
                                       lastPct = pct;
-                                      ui.post(() -> setStatus(a, "Lädt " + pct + " %", 0xFFE6F1FB, 0xFF0C447C));
+                                      ui.post(() -> setStatus(a, "Lädt " + pct + " %", 0xFF0E2A3A, 0xFF67E8F9));
                                   }
                               }
                           }
@@ -365,7 +366,7 @@ jobs:
                       PendingIntent p = PendingIntent.getBroadcast(this, id,
                               new Intent(this, InstallReceiver.class), flags);
                       ui.post(() -> {
-                          setStatus(a, "Bitte bestätigen", 0xFFE6F1FB, 0xFF0C447C);
+                          setStatus(a, "Bitte bestätigen", 0xFF0E2A3A, 0xFF67E8F9);
                           waitingForInstall = true;
                           pausedSinceCommit = false;
                       });
@@ -373,7 +374,7 @@ jobs:
                       session.close();
                   } catch (Exception e) {
                       ui.post(() -> {
-                          setStatus(a, "Fehler beim Laden", 0xFFFCEBEB, 0xFF791F1F);
+                          setStatus(a, "Fehler beim Laden", 0xFF3B1424, 0xFFFDA4AF);
                           installNext();
                       });
                   }
@@ -475,7 +476,7 @@ jobs:
                   a.tvStatus.setTextColor(fg);
                   GradientDrawable d = new GradientDrawable();
                   d.setColor(bg);
-                  d.setCornerRadius(12 * getResources().getDisplayMetrics().density);
+                  d.setCornerRadius(20 * getResources().getDisplayMetrics().density);
                   a.tvStatus.setBackground(d);
               }
 
@@ -491,23 +492,38 @@ jobs:
           EOF_X
           mkdir -p 'app/src/main/res/drawable'
           cat > 'app/src/main/res/drawable/banner.xml' <<'EOF_X'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
               android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
-              <path android:fillColor="#14161A" android:pathData="M0,0h320v180h-320z" />
-              <group android:translateX="112" android:translateY="42" android:scaleX="4" android:scaleY="4">
-                  <path android:fillColor="#378ADD" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
-              </group>
+              <path android:pathData="M0,0h320v180h-320z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="320" android:endY="180" android:startColor="#FF1E1B4B" android:endColor="#FF0A0C14" /></aapt:attr>
+              </path>
+              <path android:pathData="M78,-5a95,95 0 1 0 0.01,0z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="78" android:centerY="90" android:gradientRadius="95" android:startColor="#4D22D3EE" android:endColor="#0022D3EE" /></aapt:attr>
+              </path>
+              <path android:strokeColor="#2622D3EE" android:strokeWidth="1.5" android:pathData="M150,150h60l10,-10h60M170,30h40l8,8h80M0,20h20l10,10" />
+              <path android:fillColor="#5922D3EE" android:pathData="M280,138a2,2 0 1 0 0.01,0zM298,36a2,2 0 1 0 0.01,0zM30,28a2,2 0 1 0 0.01,0z" />
+              <path android:strokeWidth="8.4" android:strokeLineCap="round" android:pathData="M48.08,73.4A33.6,33.6 0 0 1 108.84,79.28M106.32,107A33.6,33.6 0 0 1 45.56,101.12">
+                  <aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="35.2" android:startY="48.2" android:endX="119.2" android:endY="132.2" android:startColor="#FF22D3EE" android:endColor="#FFC026D3" /></aapt:attr>
+              </path>
+              <path android:pathData="M117.24,73.96L114.44,91.04L99.04,83.06zM37.16,106.44L39.96,89.36L55.36,97.34z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="35.2" android:startY="48.2" android:endX="119.2" android:endY="132.2" android:startColor="#FF22D3EE" android:endColor="#FFC026D3" /></aapt:attr>
+              </path>
+              <path android:fillColor="#FFFFFFFF" android:pathData="M73,69.2h8.4v19.6h9.1l-13.3,15.4l-13.3,-15.4h9.1z M61.8,108.4h30.8v6.3h-30.8z" />
+              <path android:pathData="M155.2 94.6V74.8H161.2V94.6Q161.2 99.8 166.8 99.8Q172.3 99.8 172.3 94.6V74.8H178.3V94.6Q178.3 97 177.6 98.8Q176.8 100.7 175.7 101.8Q174.5 102.9 172.9 103.6Q171.4 104.4 169.9 104.6Q168.4 104.9 166.8 104.9Q165.2 104.9 163.7 104.6Q162.2 104.4 160.6 103.6Q159 102.9 157.8 101.8Q156.7 100.7 155.9 98.8Q155.2 97 155.2 94.6ZM195.7 82Q199.8 82 202.3 85.3Q204.8 88.6 204.8 93.5Q204.8 98.4 202.2 101.7Q199.6 105 195.7 105Q191.7 105 189.7 101.4V112.7H184.1V82.4H189.7V85.6Q191.7 82 195.7 82ZM194.4 100.3Q196.5 100.3 197.8 98.4Q199.2 96.5 199.2 93.6Q199.2 90.5 197.9 88.6Q196.6 86.7 194.4 86.7Q192.3 86.7 191 88.6Q189.7 90.5 189.7 93.5Q189.7 96.6 191 98.4Q192.3 100.3 194.4 100.3ZM217 104.9Q213 104.9 210.5 101.6Q208 98.4 208 93.5Q208 88.6 210.6 85.3Q213.2 82 217 82Q221 82 223 85.2V74.8H228.6V104H223V101.8Q220.9 104.9 217 104.9ZM218.3 86.7Q216.2 86.7 214.9 88.6Q213.6 90.5 213.6 93.5Q213.6 96.5 214.9 98.4Q216.2 100.2 218.3 100.2Q220.4 100.2 221.7 98.4Q223 96.6 223 93.6Q223 90.5 221.7 88.6Q220.4 86.7 218.3 86.7ZM239.4 104.9Q236.4 104.9 234.6 103.1Q232.8 101.4 232.8 98.4Q232.8 92.7 239.2 91.6L241.4 91.2Q241.5 91.2 242.2 91.1Q242.9 91 243.1 91Q243.3 90.9 243.9 90.8Q244.5 90.7 244.7 90.5Q245 90.4 245.3 90.1Q245.6 89.8 245.8 89.5Q245.9 89.2 245.9 88.7Q245.9 86.6 242.6 86.6Q240.6 86.6 239.7 87.2Q238.9 87.8 238.7 89.5H233.3Q233.8 82 242.5 82Q251.4 82 251.4 88.7V100.7Q251.4 102.2 252.6 103.3V104H246.6Q245.9 103.2 245.9 101.8Q243 104.9 239.4 104.9ZM245.9 95.3V93.8Q245.1 94.2 243.5 94.5L241.6 94.8Q239.8 95.2 239.1 95.9Q238.4 96.6 238.4 97.8Q238.4 99 239.2 99.7Q240 100.4 241.4 100.4Q243.6 100.4 244.7 99.1Q245.9 97.8 245.9 95.3ZM266.2 82.8V86.6H263V98.3Q263 99.8 263.4 100.2Q263.8 100.7 264.9 100.7Q265.3 100.7 266.2 100.6V104.5Q264.8 104.9 262.9 104.9Q257.4 104.9 257.4 99.8V86.6H254.7V82.8H257.4V77H263V82.8ZM279 82Q280.4 82 281.7 82.4Q283 82.7 284.4 83.5Q285.8 84.4 286.8 85.7Q287.8 87 288.4 89.1Q289.1 91.2 289.1 94Q289.1 94.5 289 95H274.6Q274.6 96.2 274.8 97.1Q275 98 275.4 98.9Q275.9 99.7 276.8 100.2Q277.7 100.6 279 100.6Q282.2 100.6 283.3 97.9H288.8Q287.9 101.1 285.2 103Q282.5 104.9 278.8 104.9Q274.2 104.9 271.6 101.9Q269 99 269 93.8Q269 88.3 271.6 85.2Q274.3 82 279 82ZM283.2 91.2Q283 88.9 281.9 87.6Q280.8 86.3 278.9 86.3Q275.2 86.3 274.6 91.2ZM293.3 82.4H298.9V86.6Q299.8 84.4 301.4 83.2Q303 82 304.9 82Q305.2 82 305.6 82.1V87.8Q304.6 87.6 303.8 87.6Q298.9 87.6 298.9 92.5V104H293.3Z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="150" android:startY="0" android:endX="300" android:endY="0" android:startColor="#FFFFFFFF" android:endColor="#FFA5F3FC" /></aapt:attr>
+              </path>
+              <path android:fillColor="#CC22D3EE" android:pathData="M157 119.9V124H155V114.5H161.7V116.1H157V118.3H161.1V119.9ZM165.2 114.5V124H163.3V114.5ZM172.7 122.4Q172.7 122 172.7 121.8Q172.7 121.5 172.7 121.4Q172.7 120.8 172.4 120.5Q172.1 120.2 171.5 120.2H169.2V124H167.3V114.5H172.4Q173.1 114.5 173.6 114.8Q174.2 115 174.4 115.4Q174.7 115.8 174.8 116.2Q174.9 116.6 174.9 117.1Q174.9 118.8 173.3 119.4Q173.7 119.6 173.8 119.7Q174 119.7 174.2 119.9Q174.4 120.1 174.4 120.3Q174.5 120.4 174.5 120.9Q174.6 121.3 174.6 121.7Q174.6 122.1 174.6 122.9Q174.6 123.4 175 123.6V124H173Q172.8 123.7 172.7 123.3Q172.7 123 172.7 122.4ZM173 117.4Q173 116.6 172.6 116.4Q172.3 116.1 171.6 116.1H169.2V118.6H171.6Q172.3 118.6 172.6 118.4Q173 118.1 173 117.4ZM178.6 119.9V122.4H183.8V124H176.7V114.5H183.5V116.1H178.6V118.3H183.2V119.9ZM193.1 116.1V124H191.2V116.1H188.3V114.5H195.9V116.1ZM201.4 124H199.7L196.5 114.5H198.5L200.6 121.7L202.7 114.5H204.6Z" />
           </vector>
           EOF_X
           mkdir -p 'app/src/main/res/drawable'
           cat > 'app/src/main/res/drawable/btn_primary.xml' <<'EOF_X'
           <selector xmlns:android="http://schemas.android.com/apk/res/android">
               <item android:state_focused="true">
-                  <shape><solid android:color="@color/accent" /><corners android:radius="12dp" />
-                      <stroke android:width="4dp" android:color="#FFFFFF" /></shape>
+                  <shape><gradient android:angle="0" android:startColor="#22D3EE" android:endColor="#C026D3" /><corners android:radius="16dp" />
+                      <stroke android:width="3dp" android:color="#FFFFFF" /></shape>
               </item>
               <item>
-                  <shape><solid android:color="@color/accent" /><corners android:radius="12dp" /></shape>
+                  <shape><gradient android:angle="0" android:startColor="#B322D3EE" android:endColor="#B3C026D3" /><corners android:radius="16dp" /></shape>
               </item>
           </selector>
           EOF_X
@@ -515,35 +531,54 @@ jobs:
           cat > 'app/src/main/res/drawable/btn_secondary.xml' <<'EOF_X'
           <selector xmlns:android="http://schemas.android.com/apk/res/android">
               <item android:state_focused="true">
-                  <shape><solid android:color="#2C2F36" /><corners android:radius="12dp" />
-                      <stroke android:width="4dp" android:color="@color/accent" /></shape>
+                  <shape><solid android:color="#26324A" /><corners android:radius="16dp" />
+                      <stroke android:width="3dp" android:color="@color/accent" /></shape>
               </item>
               <item>
-                  <shape><solid android:color="#00000000" /><corners android:radius="12dp" />
-                      <stroke android:width="1dp" android:color="#5F5E5A" /></shape>
+                  <shape><solid android:color="#991A1F38" /><corners android:radius="16dp" />
+                      <stroke android:width="1dp" android:color="#3B4263" /></shape>
               </item>
           </selector>
           EOF_X
           mkdir -p 'app/src/main/res/drawable'
           cat > 'app/src/main/res/drawable/ic_launcher.xml' <<'EOF_X'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="96dp" android:height="96dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#378ADD" android:pathData="M12,0a12,12 0 1,0 0.01,0z" />
-              <group android:scaleX="0.7" android:scaleY="0.7" android:pivotX="12" android:pivotY="12">
-                  <path android:fillColor="#FFFFFF" android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
-              </group>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+              android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+              <path android:pathData="M22,0h52a22,22 0 0 1 22,22v52a22,22 0 0 1 -22,22h-52a22,22 0 0 1 -22,-22v-52a22,22 0 0 1 22,-22z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="96" android:endY="96" android:startColor="#FF1E1B4B" android:endColor="#FF0A0C14" /></aapt:attr>
+              </path>
+              <path android:pathData="M48,4a44,44 0 1 0 0.01,0z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="48" android:centerY="48" android:gradientRadius="44" android:startColor="#5922D3EE" android:endColor="#0022D3EE" /></aapt:attr>
+              </path>
+              <path android:strokeColor="#2E22D3EE" android:strokeWidth="1.2" android:pathData="M0,30h10l6,6M96,66h-10l-6,-6M30,96v-8l5,-5M66,0v8l-5,5" />
+              <path android:fillColor="#5922D3EE" android:pathData="M16,34.5a1.5,1.5 0 1 0 0.01,0zM80,58.5a1.5,1.5 0 1 0 0.01,0zM35,81.5a1.5,1.5 0 1 0 0.01,0zM61,11.5a1.5,1.5 0 1 0 0.01,0z" />
+              <path android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M27.2,36A24,24 0 0 1 70.6,40.2M68.8,60A24,24 0 0 1 25.4,55.8">
+                  <aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="18" android:startY="18" android:endX="78" android:endY="78" android:startColor="#FF22D3EE" android:endColor="#FFC026D3" /></aapt:attr>
+              </path>
+              <path android:pathData="M76.6,36.4L74.6,48.6L63.6,42.9zM19.4,59.6L21.4,47.4L32.4,53.1z">
+                  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="18" android:startY="18" android:endX="78" android:endY="78" android:startColor="#FF22D3EE" android:endColor="#FFC026D3" /></aapt:attr>
+              </path>
+              <path android:fillColor="#FFFFFFFF" android:pathData="M45,33h6v14h6.5l-9.5,11l-9.5,-11h6.5z M37,61h22v4.5h-22z" />
           </vector>
+          EOF_X
+          mkdir -p 'app/src/main/res/drawable'
+          cat > 'app/src/main/res/drawable/bg_main.xml' <<'EOF_X'
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape><gradient android:type="linear" android:angle="315" android:startColor="#1E1B4B" android:endColor="#0A0C14" /></shape></item>
+              <item><shape><gradient android:type="radial" android:centerX="0.15" android:centerY="0.1" android:gradientRadius="700dp" android:startColor="#2622D3EE" android:endColor="#0022D3EE" /></shape></item>
+              <item><shape><gradient android:type="radial" android:centerX="0.95" android:centerY="1.0" android:gradientRadius="600dp" android:startColor="#1FC026D3" android:endColor="#00C026D3" /></shape></item>
+          </layer-list>
           EOF_X
           mkdir -p 'app/src/main/res/drawable'
           cat > 'app/src/main/res/drawable/tile_bg.xml' <<'EOF_X'
           <selector xmlns:android="http://schemas.android.com/apk/res/android">
               <item android:state_focused="true">
-                  <shape><solid android:color="@color/tile" /><corners android:radius="16dp" />
-                      <stroke android:width="4dp" android:color="@color/accent" /></shape>
+                  <shape><gradient android:angle="315" android:startColor="#2A2F55" android:endColor="#161A30" /><corners android:radius="20dp" />
+                      <stroke android:width="3dp" android:color="@color/accent" /></shape>
               </item>
               <item>
-                  <shape><solid android:color="@color/tile" /><corners android:radius="16dp" />
-                      <stroke android:width="1dp" android:color="#444441" /></shape>
+                  <shape><gradient android:angle="315" android:startColor="#CC1C2140" android:endColor="#CC111426" /><corners android:radius="20dp" />
+                      <stroke android:width="1dp" android:color="#2E3558" /></shape>
               </item>
           </selector>
           EOF_X
@@ -552,18 +587,29 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent" android:layout_height="match_parent"
-              android:orientation="vertical" android:background="@color/bg" android:padding="48dp">
+              android:orientation="vertical" android:background="@drawable/bg_main" android:padding="48dp"
+              android:clipChildren="false" android:clipToPadding="false">
 
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                   android:orientation="horizontal" android:gravity="center_vertical">
-                  <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                      android:text="Updater" android:textColor="@color/text" android:textSize="32sp" android:textStyle="bold" />
+                  <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_launcher"
+                      android:layout_marginEnd="20dp" />
+                  <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                      android:orientation="vertical">
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="Updater" android:textColor="@color/text" android:textSize="34sp" android:textStyle="bold"
+                          android:shadowColor="#8022D3EE" android:shadowRadius="18" android:shadowDx="0" android:shadowDy="0" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="FIRE TV" android:textColor="@color/accent" android:textSize="14sp" android:textStyle="bold"
+                          android:letterSpacing="0.25" />
+                  </LinearLayout>
                   <TextView android:id="@+id/lastCheck" android:layout_width="wrap_content" android:layout_height="wrap_content"
                       android:textColor="@color/muted" android:textSize="18sp" />
               </LinearLayout>
 
               <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-                  android:orientation="horizontal" android:layout_marginTop="32dp" android:layout_marginBottom="32dp">
+                  android:orientation="horizontal" android:layout_marginTop="32dp" android:layout_marginBottom="32dp"
+                  android:clipChildren="false" android:clipToPadding="false">
                   <include android:id="@+id/tile0" layout="@layout/tile"
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginEnd="16dp" />
@@ -585,7 +631,7 @@ jobs:
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                   <Button android:id="@+id/btnAll" android:layout_width="0dp" android:layout_weight="1" android:layout_height="72dp"
                       android:layout_marginEnd="16dp" android:background="@drawable/btn_primary" android:text="Alles aktualisieren"
-                      android:textColor="#FFFFFF" android:textSize="20sp" android:textAllCaps="false" />
+                      android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:textAllCaps="false" />
                   <Button android:id="@+id/btnWall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="72dp"
                       android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@drawable/btn_secondary" android:text="Hintergrund laden"
                       android:textColor="@color/text" android:textSize="20sp" android:textAllCaps="false" />
@@ -615,11 +661,12 @@ jobs:
           mkdir -p 'app/src/main/res/values'
           cat > 'app/src/main/res/values/colors.xml' <<'EOF_X'
           <resources>
-              <color name="bg">#14161A</color>
-              <color name="tile">#22252B</color>
-              <color name="text">#F1EFE8</color>
-              <color name="muted">#B4B2A9</color>
-              <color name="accent">#378ADD</color>
+              <color name="bg">#0A0C14</color>
+              <color name="tile">#161A30</color>
+              <color name="text">#F1F5F9</color>
+              <color name="muted">#94A3B8</color>
+              <color name="accent">#22D3EE</color>
+              <color name="accent2">#C026D3</color>
           </resources>
           EOF_X
           echo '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' | base64 -d > app/updater.jks
