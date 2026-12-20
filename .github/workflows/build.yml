@@ -227,7 +227,7 @@ jobs:
                   registerReceiver(wallDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
                   findViewById(R.id.btnAll).requestFocus();
                   check();
-                  showHint("Lange OK (oder Menü-Taste) auf eine Kachel: bei „Alles aktualisieren“ dabei oder nicht.");
+                  showHint("Tipp: OK auf einer Kachel gedrückt halten (oder Menü-Taste), um die App bei „Alles aktualisieren“ auszulassen oder wieder aufzunehmen.");
               }
 
               @Override
