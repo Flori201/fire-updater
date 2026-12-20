@@ -79,8 +79,7 @@ jobs:
                   android:label="Updater"
                   android:icon="@drawable/ic_launcher"
                   android:banner="@drawable/banner"
-                  android:theme="@android:style/Theme.Material.NoActionBar"
-                  android:networkSecurityConfig="@xml/network_security_config">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:screenOrientation="landscape">
                       <intent-filter>
@@ -92,16 +91,6 @@ jobs:
                   <receiver android:name=".InstallReceiver" android:exported="false" />
               </application>
           </manifest>
-          EOF_X
-          mkdir -p 'app/src/main/res/xml'
-          cat > 'app/src/main/res/xml/network_security_config.xml' <<'EOF_X'
-          <?xml version="1.0" encoding="utf-8"?>
-          <!-- Unverschlüsselt nur zum Pi im Heimnetz (LauchX liegt dort, das Repo ist privat) -->
-          <network-security-config>
-              <domain-config cleartextTrafficPermitted="true">
-                  <domain includeSubdomains="false">192.168.178.80</domain>
-              </domain-config>
-          </network-security-config>
           EOF_X
           mkdir -p 'app/src/main/java/de/flori/updater'
           cat > 'app/src/main/java/de/flori/updater/InstallReceiver.java' <<'EOF_X'
@@ -182,12 +171,11 @@ jobs:
                   String installed, latest, apkUrl;
                   boolean updateAvailable;
                   boolean optional;      // nur auf Wunsch installieren, "Alles aktualisieren" lässt es sonst aus
-                  String piBase;         // statt GitHub: Version und APK vom Pi im Heimnetz
                   TextView tvVersion, tvStatus;
                   App(String name, String pkg, String repo, String apkMatch) {
                       this.name = name; this.pkg = pkg; this.repo = repo; this.apkMatch = apkMatch;
                   }
-                  App optionalVomPi(String base) { optional = true; piBase = base; return this; }
+                  App optional() { optional = true; return this; }
                   boolean included;      // bei "Alles aktualisieren" dabei (vom Nutzer wählbar)
                   View tile;
               }
@@ -196,7 +184,7 @@ jobs:
                       new App("Projectivy", "com.spocky.projengmenu", "spocky/miproja1", ".apk"),
                       new App("SmartTube", "org.smarttube.stable", "yuliskov/SmartTube", "universal.apk"),
                       new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk"),
-                      new App("LauchX", "de.flori.lauchx", null, "lauchx.apk").optionalVomPi("http://192.168.178.80:8097/")
+                      new App("LauchX", "de.flori.lauchx", "Flori201/lauchx-download", "lauchx.apk").optional()
               };
 
               private static final String WALL_NAME = "platine-rot.mp4";
@@ -285,17 +273,6 @@ jobs:
               }
 
               private void fetchLatest(App a) {
-                  if (a.piBase != null) {
-                      try {
-                          String v = httpGet(a.piBase + "lauchx-version.txt").trim();
-                          a.latest = cleanVersion(v);
-                          a.apkUrl = a.piBase + a.apkMatch;
-                          ui.post(() -> showResult(a));
-                      } catch (Exception e) {
-                          ui.post(() -> setStatus(a, "Nur zu Hause", 0xFF232842, 0xFF94A3B8));
-                      }
-                      return;
-                  }
                   try {
                       JSONObject rel = new JSONObject(httpGet("https://api.github.com/repos/" + a.repo + "/releases/latest"));
                       String tag = rel.optString("tag_name", "");
