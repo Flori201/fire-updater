@@ -72,7 +72,6 @@ jobs:
               <uses-feature android:name="android.software.leanback" android:required="false" />
               <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
               <queries>
-                  <package android:name="com.spocky.projengmenu" />
                   <package android:name="org.smarttube.stable" />
                   <package android:name="de.flori.lauchx" />
               </queries>
@@ -182,10 +181,9 @@ jobs:
               }
 
               private final App[] apps = {
-                      new App("Projectivy", "com.spocky.projengmenu", "spocky/miproja1", ".apk"),
+                      new App("LauchX", "de.flori.lauchx", "Flori201/lauchx-download", "lauchx.apk"),
                       new App("SmartTube", "org.smarttube.stable", "yuliskov/SmartTube", "universal.apk"),
-                      new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk"),
-                      new App("LauchX", "de.flori.lauchx", "Flori201/lauchx-download", "lauchx.apk").optional()
+                      new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk")
               };
 
               private static final String WALL_NAME = "platine-rot.mp4";
@@ -235,7 +233,7 @@ jobs:
                   }
                   findViewById(R.id.btnAll).setOnClickListener(v -> startUpdates(null));
                   findViewById(R.id.btnCheck).setOnClickListener(v -> check());
-                  findViewById(R.id.btnWall).setOnClickListener(v -> loadWallpaper());
+                  findViewById(R.id.btnWall).setVisibility(android.view.View.GONE);   // war für Projectivy, LauchX hat eigene Hintergründe
                   registerReceiver(wallDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
                   findViewById(R.id.btnAll).requestFocus();
                   check();
