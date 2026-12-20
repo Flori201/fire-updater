@@ -682,12 +682,16 @@ jobs:
               android:layout_width="match_parent" android:layout_height="match_parent"
               android:orientation="vertical" android:padding="28dp"
               android:background="@drawable/tile_bg" android:focusable="true" android:clickable="true">
-              <TextView android:id="@+id/name" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                  android:textColor="@color/text" android:textSize="28sp" android:textStyle="bold" />
-              <TextView android:id="@+id/version" android:layout_width="wrap_content" android:layout_height="wrap_content"
+              <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:textColor="@color/text" android:textSize="26sp" android:textStyle="bold"
+                  android:maxLines="1" android:hyphenationFrequency="none"
+                  android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16sp" android:autoSizeMaxTextSize="26sp" />
+              <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:maxLines="2" android:hyphenationFrequency="none"
                   android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="20sp" />
               <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
               <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:singleLine="true" android:ellipsize="end"
                   android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="6dp"
                   android:textSize="18sp" />
           </LinearLayout>
