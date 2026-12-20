@@ -74,12 +74,14 @@ jobs:
                   <package android:name="com.spocky.projengmenu" />
                   <package android:name="org.smarttube.stable" />
                   <package android:name="tv.projectivy.plugin.wallpaperprovider.overflight" />
+                  <package android:name="de.flori.lauchx" />
               </queries>
               <application
                   android:label="Updater"
                   android:icon="@drawable/ic_launcher"
                   android:banner="@drawable/banner"
-                  android:theme="@android:style/Theme.Material.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:networkSecurityConfig="@xml/network_security_config">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:screenOrientation="landscape">
                       <intent-filter>
@@ -91,6 +93,16 @@ jobs:
                   <receiver android:name=".InstallReceiver" android:exported="false" />
               </application>
           </manifest>
+          EOF_X
+          mkdir -p 'app/src/main/res/xml'
+          cat > 'app/src/main/res/xml/network_security_config.xml' <<'EOF_X'
+          <?xml version="1.0" encoding="utf-8"?>
+          <!-- Unverschlüsselt nur zum Pi im Heimnetz (LauchX liegt dort, das Repo ist privat) -->
+          <network-security-config>
+              <domain-config cleartextTrafficPermitted="true">
+                  <domain includeSubdomains="false">192.168.178.80</domain>
+              </domain-config>
+          </network-security-config>
           EOF_X
           mkdir -p 'app/src/main/java/de/flori/updater'
           cat > 'app/src/main/java/de/flori/updater/InstallReceiver.java' <<'EOF_X'
@@ -170,17 +182,21 @@ jobs:
                   final String name, pkg, repo, apkMatch;
                   String installed, latest, apkUrl;
                   boolean updateAvailable;
+                  boolean optional;      // nur auf Wunsch installieren, "Alles aktualisieren" lässt es sonst aus
+                  String piBase;         // statt GitHub: Version und APK vom Pi im Heimnetz
                   TextView tvVersion, tvStatus;
                   App(String name, String pkg, String repo, String apkMatch) {
                       this.name = name; this.pkg = pkg; this.repo = repo; this.apkMatch = apkMatch;
                   }
+                  App optionalVomPi(String base) { optional = true; piBase = base; return this; }
               }
 
               private final App[] apps = {
                       new App("Projectivy", "com.spocky.projengmenu", "spocky/miproja1", ".apk"),
                       new App("SmartTube", "org.smarttube.stable", "yuliskov/SmartTube", "universal.apk"),
                       new App("Overflight", "tv.projectivy.plugin.wallpaperprovider.overflight", "spocky/projectivy-plugin-wallpaper-overflight", "-Overflight.apk"),
-                      new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk")
+                      new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk"),
+                      new App("LauchX", "de.flori.lauchx", null, "lauchx.apk").optionalVomPi("http://192.168.178.80:8097/")
               };
 
               private static final String WALL_NAME = "platine-rot.mp4";
@@ -200,7 +216,7 @@ jobs:
                   lastCheck = findViewById(R.id.lastCheck);
                   hint = findViewById(R.id.hint);
 
-                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3};
+                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3, R.id.tile4};
                   for (int i = 0; i < apps.length; i++) {
                       final App a = apps[i];
                       View tile = findViewById(tileIds[i]);
@@ -260,6 +276,17 @@ jobs:
               }
 
               private void fetchLatest(App a) {
+                  if (a.piBase != null) {
+                      try {
+                          String v = httpGet(a.piBase + "lauchx-version.txt").trim();
+                          a.latest = cleanVersion(v);
+                          a.apkUrl = a.piBase + a.apkMatch;
+                          ui.post(() -> showResult(a));
+                      } catch (Exception e) {
+                          ui.post(() -> setStatus(a, "Nur im Heimnetz", 0xFF232842, 0xFF94A3B8));
+                      }
+                      return;
+                  }
                   try {
                       JSONObject rel = new JSONObject(httpGet("https://api.github.com/repos/" + a.repo + "/releases/latest"));
                       String tag = rel.optString("tag_name", "");
@@ -287,6 +314,10 @@ jobs:
                   if (a.apkUrl == null) {
                       a.updateAvailable = false;
                       setStatus(a, "Keine APK gefunden", 0xFF3B1424, 0xFFFDA4AF);
+                  } else if (a.installed == null && a.optional) {
+                      a.updateAvailable = false;
+                      a.tvVersion.setText("Optional · " + (a.latest == null ? "" : a.latest));
+                      setStatus(a, "Zum Installieren OK", 0xFF232842, 0xFF94A3B8);
                   } else if (a.installed == null) {
                       a.updateAvailable = true;
                       setStatus(a, "Installieren", 0xFF3A2A0A, 0xFFFCD34D);
@@ -620,6 +651,9 @@ jobs:
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
                   <include android:id="@+id/tile3" layout="@layout/tile"
+                      android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
+                  <include android:id="@+id/tile4" layout="@layout/tile"
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginStart="16dp" />
               </LinearLayout>
