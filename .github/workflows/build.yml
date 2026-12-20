@@ -283,7 +283,7 @@ jobs:
                           a.apkUrl = a.piBase + a.apkMatch;
                           ui.post(() -> showResult(a));
                       } catch (Exception e) {
-                          ui.post(() -> setStatus(a, "Nur im Heimnetz", 0xFF232842, 0xFF94A3B8));
+                          ui.post(() -> setStatus(a, "Nur zu Hause", 0xFF232842, 0xFF94A3B8));
                       }
                       return;
                   }
@@ -304,7 +304,7 @@ jobs:
                       a.apkUrl = url;
                       ui.post(() -> showResult(a));
                   } catch (Exception e) {
-                      ui.post(() -> setStatus(a, "Keine Verbindung", 0xFF3B1424, 0xFFFDA4AF));
+                      ui.post(() -> setStatus(a, "Offline", 0xFF3B1424, 0xFFFDA4AF));
                   }
               }
 
@@ -313,17 +313,17 @@ jobs:
                   if (a.latest != null) a.tvVersion.setText(inst + "  →  " + a.latest);
                   if (a.apkUrl == null) {
                       a.updateAvailable = false;
-                      setStatus(a, "Keine APK gefunden", 0xFF3B1424, 0xFFFDA4AF);
+                      setStatus(a, "Keine APK", 0xFF3B1424, 0xFFFDA4AF);
                   } else if (a.installed == null && a.optional) {
                       a.updateAvailable = false;
-                      a.tvVersion.setText("Optional · " + (a.latest == null ? "" : a.latest));
-                      setStatus(a, "Zum Installieren OK", 0xFF232842, 0xFF94A3B8);
+                      a.tvVersion.setText("Verfügbar: " + (a.latest == null ? "–" : a.latest));
+                      setStatus(a, "Optional", 0xFF232842, 0xFF94A3B8);
                   } else if (a.installed == null) {
                       a.updateAvailable = true;
                       setStatus(a, "Installieren", 0xFF3A2A0A, 0xFFFCD34D);
                   } else if (a.latest != null && compare(a.latest, cleanVersion(a.installed)) > 0) {
                       a.updateAvailable = true;
-                      setStatus(a, "Update da", 0xFF3A2A0A, 0xFFFCD34D);
+                      setStatus(a, "Update", 0xFF3A2A0A, 0xFFFCD34D);
                   } else {
                       a.updateAvailable = false;
                       a.tvVersion.setText(inst);
@@ -397,7 +397,7 @@ jobs:
                       PendingIntent p = PendingIntent.getBroadcast(this, id,
                               new Intent(this, InstallReceiver.class), flags);
                       ui.post(() -> {
-                          setStatus(a, "Bitte bestätigen", 0xFF0E2A3A, 0xFF67E8F9);
+                          setStatus(a, "Bestätigen", 0xFF0E2A3A, 0xFF67E8F9);
                           waitingForInstall = true;
                           pausedSinceCommit = false;
                       });
@@ -405,7 +405,7 @@ jobs:
                       session.close();
                   } catch (Exception e) {
                       ui.post(() -> {
-                          setStatus(a, "Fehler beim Laden", 0xFF3B1424, 0xFFFDA4AF);
+                          setStatus(a, "Fehler", 0xFF3B1424, 0xFFFDA4AF);
                           installNext();
                       });
                   }
@@ -680,7 +680,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent" android:layout_height="match_parent"
-              android:orientation="vertical" android:padding="28dp"
+              android:orientation="vertical" android:padding="20dp"
               android:background="@drawable/tile_bg" android:focusable="true" android:clickable="true">
               <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
                   android:textColor="@color/text" android:textSize="26sp" android:textStyle="bold"
@@ -692,8 +692,8 @@ jobs:
               <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
               <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
                   android:singleLine="true" android:ellipsize="end"
-                  android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="6dp"
-                  android:textSize="18sp" />
+                  android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+                  android:textSize="15sp" />
           </LinearLayout>
           EOF_X
           mkdir -p 'app/src/main/res/values'
