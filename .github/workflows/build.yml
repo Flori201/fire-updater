@@ -214,7 +214,7 @@ jobs:
                   } catch (Exception ignored) { }
                   hint = findViewById(R.id.hint);
 
-                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3};
+                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2};
                   for (int i = 0; i < apps.length; i++) {
                       final App a = apps[i];
                       View tile = findViewById(tileIds[i]);
@@ -703,9 +703,6 @@ jobs:
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
                   <include android:id="@+id/tile2" layout="@layout/tile"
-                      android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
-                  <include android:id="@+id/tile3" layout="@layout/tile"
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginStart="16dp" />
               </LinearLayout>
