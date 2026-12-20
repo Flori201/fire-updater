@@ -203,6 +203,17 @@ jobs:
                   super.onCreate(b);
                   setContentView(R.layout.activity_main);
                   lastCheck = findViewById(R.id.lastCheck);
+                  try {
+                      TextView ver = new TextView(this);
+                      ver.setText("Version " + getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+                      ver.setTextColor(0x99FFFFFF);
+                      ver.setTextSize(14);
+                      android.widget.FrameLayout.LayoutParams vl = new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.START);
+                      float d = getResources().getDisplayMetrics().density;
+                      vl.leftMargin = (int) (24 * d);
+                      vl.bottomMargin = (int) (10 * d);
+                      ((android.view.ViewGroup) findViewById(android.R.id.content)).addView(ver, vl);
+                  } catch (Exception ignored) { }
                   hint = findViewById(R.id.hint);
 
                   int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3};
@@ -275,6 +286,47 @@ jobs:
 
               private void fetchLatest(App a) {
                   try {
+                      fetchViaApi(a);
+                  } catch (Exception apiFehler) {
+                      // GitHub erlaubt ohne Anmeldung nur 60 API-Abfragen pro Stunde: dann über die normale Release-Seite
+                      try {
+                          fetchViaWeb(a);
+                      } catch (Exception e) {
+                          ui.post(() -> setStatus(a, "Offline", 0xFF3B1424, 0xFFFDA4AF));
+                      }
+                  }
+              }
+
+              private void fetchViaWeb(App a) throws Exception {
+                  HttpURLConnection c = open("https://github.com/" + a.repo + "/releases/latest");
+                  c.setInstanceFollowRedirects(false);
+                  String loc = c.getHeaderField("Location");
+                  c.disconnect();
+                  if (loc == null || !loc.contains("/tag/")) throw new Exception("kein Release");
+                  String tag = loc.substring(loc.lastIndexOf('/') + 1);
+                  HttpURLConnection h = open("https://github.com/" + a.repo + "/releases/expanded_assets/" + tag);
+                  String html;
+                  try (InputStream in = h.getInputStream()) {
+                      ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                      byte[] buf = new byte[8192];
+                      int n;
+                      while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                      html = bo.toString("UTF-8");
+                  }
+                  String url = null;
+                  Matcher m = Pattern.compile("href=\"([^\"]*/releases/download/[^\"]+)\"").matcher(html);
+                  while (m.find()) {
+                      String href = m.group(1);
+                      String n = href.substring(href.lastIndexOf('/') + 1);
+                      if (n.endsWith(".apk") && n.endsWith(a.apkMatch)) { url = href.startsWith("/") ? "https://github.com" + href : href; break; }
+                  }
+                  a.latest = cleanVersion(tag);
+                  a.apkUrl = url;
+                  ui.post(() -> showResult(a));
+              }
+
+              private void fetchViaApi(App a) throws Exception {
+                  {
                       JSONObject rel = new JSONObject(httpGet("https://api.github.com/repos/" + a.repo + "/releases/latest"));
                       String tag = rel.optString("tag_name", "");
                       JSONArray assets = rel.getJSONArray("assets");
@@ -290,8 +342,6 @@ jobs:
                       a.latest = cleanVersion(tag);
                       a.apkUrl = url;
                       ui.post(() -> showResult(a));
-                  } catch (Exception e) {
-                      ui.post(() -> setStatus(a, "Offline", 0xFF3B1424, 0xFFFDA4AF));
                   }
               }
 
