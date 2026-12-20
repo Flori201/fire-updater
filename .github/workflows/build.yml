@@ -73,7 +73,6 @@ jobs:
               <queries>
                   <package android:name="com.spocky.projengmenu" />
                   <package android:name="org.smarttube.stable" />
-                  <package android:name="tv.projectivy.plugin.wallpaperprovider.overflight" />
                   <package android:name="de.flori.lauchx" />
               </queries>
               <application
@@ -189,12 +188,13 @@ jobs:
                       this.name = name; this.pkg = pkg; this.repo = repo; this.apkMatch = apkMatch;
                   }
                   App optionalVomPi(String base) { optional = true; piBase = base; return this; }
+                  boolean included;      // bei "Alles aktualisieren" dabei (vom Nutzer wählbar)
+                  View tile;
               }
 
               private final App[] apps = {
                       new App("Projectivy", "com.spocky.projengmenu", "spocky/miproja1", ".apk"),
                       new App("SmartTube", "org.smarttube.stable", "yuliskov/SmartTube", "universal.apk"),
-                      new App("Overflight", "tv.projectivy.plugin.wallpaperprovider.overflight", "spocky/projectivy-plugin-wallpaper-overflight", "-Overflight.apk"),
                       new App("Updater", "de.flori.updater", "Flori201/fire-updater", "updater.apk"),
                       new App("LauchX", "de.flori.lauchx", null, "lauchx.apk").optionalVomPi("http://192.168.178.80:8097/")
               };
@@ -216,10 +216,17 @@ jobs:
                   lastCheck = findViewById(R.id.lastCheck);
                   hint = findViewById(R.id.hint);
 
-                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3, R.id.tile4};
+                  int[] tileIds = {R.id.tile0, R.id.tile1, R.id.tile2, R.id.tile3};
                   for (int i = 0; i < apps.length; i++) {
                       final App a = apps[i];
                       View tile = findViewById(tileIds[i]);
+                      a.tile = tile;
+                      a.included = getSharedPreferences("auswahl", MODE_PRIVATE).getBoolean(a.pkg, !a.optional);
+                      tile.setOnLongClickListener(v -> { toggleIncluded(a); return true; });
+                      tile.setOnKeyListener((v, code, ev) -> {
+                          if (code == android.view.KeyEvent.KEYCODE_MENU && ev.getAction() == android.view.KeyEvent.ACTION_UP) { toggleIncluded(a); return true; }
+                          return false;
+                      });
                       ((TextView) tile.findViewById(R.id.name)).setText(a.name);
                       a.tvVersion = tile.findViewById(R.id.version);
                       a.tvStatus = tile.findViewById(R.id.status);
@@ -232,6 +239,7 @@ jobs:
                   registerReceiver(wallDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
                   findViewById(R.id.btnAll).requestFocus();
                   check();
+                  showHint("Lange OK (oder Menü-Taste) auf eine Kachel: bei „Alles aktualisieren“ dabei oder nicht.");
               }
 
               @Override
@@ -261,6 +269,7 @@ jobs:
                       a.installed = installedVersion(a.pkg);
                       a.tvVersion.setText(a.installed == null ? "Nicht installiert" : a.installed);
                       setStatus(a, "Prüfe …", 0xFF232842, 0xFF94A3B8);
+                      if (a.tile != null) a.tile.setAlpha(a.included ? 1f : 0.55f);
                       new Thread(() -> fetchLatest(a)).start();
                   }
                   lastCheck.setText("Zuletzt geprüft " + new SimpleDateFormat("HH:mm", Locale.GERMANY).format(new Date()));
@@ -308,14 +317,27 @@ jobs:
                   }
               }
 
+              private void toggleIncluded(App a) {
+                  a.included = !a.included;
+                  getSharedPreferences("auswahl", MODE_PRIVATE).edit().putBoolean(a.pkg, a.included).apply();
+                  showHint(a.name + (a.included ? " ist bei „Alles aktualisieren“ dabei." : " wird bei „Alles aktualisieren“ ausgelassen (einzeln per Klick weiterhin möglich)."));
+                  showResult(a);
+              }
+
+              private void markIncluded(App a) {
+                  if (a.tile == null) return;
+                  a.tile.setAlpha(a.included ? 1f : 0.55f);
+                  if (!a.included && a.installed != null) a.tvVersion.setText(a.tvVersion.getText() + "\nNicht bei Alles");
+              }
+
               private void showResult(App a) {
                   String inst = a.installed == null ? "–" : a.installed;
                   if (a.latest != null) a.tvVersion.setText(inst + "  →  " + a.latest);
                   if (a.apkUrl == null) {
                       a.updateAvailable = false;
                       setStatus(a, "Keine APK", 0xFF3B1424, 0xFFFDA4AF);
-                  } else if (a.installed == null && a.optional) {
-                      a.updateAvailable = false;
+                  } else if (a.installed == null && !a.included) {
+                      a.updateAvailable = true;
                       a.tvVersion.setText("Verfügbar: " + (a.latest == null ? "–" : a.latest));
                       setStatus(a, "Optional", 0xFF232842, 0xFF94A3B8);
                   } else if (a.installed == null) {
@@ -329,6 +351,7 @@ jobs:
                       a.tvVersion.setText(inst);
                       setStatus(a, "Aktuell", 0xFF0F2E25, 0xFF6EE7B7);
                   }
+                  markIncluded(a);
               }
 
               // ---------- Installieren ----------
@@ -346,7 +369,7 @@ jobs:
                   }
                   queue.clear();
                   for (App a : apps) {
-                      if (only == null ? a.updateAvailable : a == only && a.apkUrl != null) queue.add(a);
+                      if (only == null ? a.updateAvailable && a.included : a == only && a.apkUrl != null) queue.add(a);
                   }
                   if (queue.isEmpty()) {
                       showHint(only == null ? "Alles ist aktuell." : "Für " + only.name + " gibt es nichts zu installieren.");
@@ -652,9 +675,6 @@ jobs:
                       android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
                   <include android:id="@+id/tile3" layout="@layout/tile"
                       android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-                      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" />
-                  <include android:id="@+id/tile4" layout="@layout/tile"
-                      android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                       android:layout_marginStart="16dp" />
               </LinearLayout>
 
@@ -687,7 +707,7 @@ jobs:
                   android:maxLines="1" android:hyphenationFrequency="none"
                   android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16sp" android:autoSizeMaxTextSize="26sp" />
               <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content"
-                  android:maxLines="2" android:hyphenationFrequency="none"
+                  android:maxLines="3" android:hyphenationFrequency="none"
                   android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="20sp" />
               <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
               <TextView android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content"
