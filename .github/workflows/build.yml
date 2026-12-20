@@ -10,6 +10,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Quellcode anlegen
         run: |
           mkdir -p src && cd src
@@ -77,8 +78,8 @@ jobs:
               </queries>
               <application
                   android:label="Updater"
-                  android:icon="@drawable/ic_launcher"
-                  android:banner="@drawable/banner"
+                  android:icon="@drawable/ic_updater"
+                  android:banner="@drawable/banner_updater"
                   android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:screenOrientation="landscape">
@@ -704,6 +705,10 @@ jobs:
               <color name="accent2">#C026D3</color>
           </resources>
           EOF_X
+      - name: Icon und Banner als Bilder (neue Namen, damit Fire TV sie neu lädt)
+        run: |
+          mkdir -p src/app/src/main/res/drawable-nodpi
+          cp grafik/ic_updater.png grafik/banner_updater.png src/app/src/main/res/drawable-nodpi/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
