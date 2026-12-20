@@ -266,7 +266,7 @@ jobs:
               private void check() {
                   hideHint();
                   for (App a : apps) {
-                      a.installed = installedVersion(a.pkg);
+                      a.installed = lauchxName(a, installedVersion(a.pkg));
                       a.tvVersion.setText(a.installed == null ? "Nicht installiert" : a.installed);
                       setStatus(a, "Prüfe …", 0xFF232842, 0xFF94A3B8);
                       if (a.tile != null) a.tile.setAlpha(a.included ? 1f : 0.55f);
@@ -320,7 +320,7 @@ jobs:
                       String n = href.substring(href.lastIndexOf('/') + 1);
                       if (n.endsWith(".apk") && n.endsWith(a.apkMatch)) { url = href.startsWith("/") ? "https://github.com" + href : href; break; }
                   }
-                  a.latest = cleanVersion(tag);
+                  a.latest = lauchxName(a, cleanVersion(tag));
                   a.apkUrl = url;
                   ui.post(() -> showResult(a));
               }
@@ -339,7 +339,7 @@ jobs:
                               break;
                           }
                       }
-                      a.latest = cleanVersion(tag);
+                      a.latest = lauchxName(a, cleanVersion(tag));
                       a.apkUrl = url;
                       ui.post(() -> showResult(a));
                   }
@@ -534,6 +534,12 @@ jobs:
                       while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
                       return bo.toString("UTF-8");
                   }
+              }
+
+              /** LauchX heißt ab Build 47 "1.<Build>"; Release-Tags und ältere Installationen tragen nur die Build-Nummer. */
+              private static String lauchxName(App a, String v) {
+                  if (v == null || !"de.flori.lauchx".equals(a.pkg) || v.contains(".")) return v;
+                  return "1." + v;
               }
 
               private static String cleanVersion(String v) {
