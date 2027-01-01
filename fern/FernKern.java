@@ -53,7 +53,8 @@ public class FernKern {
             s.setSoTimeout(60_000);                                  // der Pi meldet sich alle 20 s
             schreibe(s, "auth " + geheim + " fern");
             if (!"ok".equals(zeile(s.getInputStream()))) throw new IOException("Pi lehnt ab – neu koppeln");
-            schreibe(s, "selbst " + (selbstTest("127.0.0.1", adbPort) ? "ja" : "nein"));
+            boolean offen = selbstTest("127.0.0.1", adbPort);
+            schreibe(s, "selbst " + (offen ? "ja" : "nein"));
             anzeige.zeige("Verbunden, wartet auf Claude");
             while (true) {
                 String z = zeile(s.getInputStream());
@@ -61,7 +62,7 @@ public class FernKern {
                 if (z.equals("ping")) schreibe(s, "ok");
                 if (z.equals("verbinde")) break;
             }
-            Socket a = oeffneAdb();
+            Socket a = offen ? oeffneAdb() : null;
             if (a == null) {
                 schreibe(s, "fehler adb gesperrt");
                 anzeige.zeige("Dieses Gerät lässt den Zugriff auf sich selbst nicht zu");

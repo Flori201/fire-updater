@@ -79,7 +79,11 @@ public class FernActivity extends Activity {
                 text = "Koppeln ging nicht: " + e.getMessage();
             }
             String t = text;
-            ui.post(() -> { meldung.setText(t); koppeln.setEnabled(true); });
+            ui.post(() -> {
+                meldung.setText(t);
+                koppeln.setEnabled(true);
+                if (p.contains("geheim")) { schalter.setEnabled(true); schalter.requestFocus(); }
+            });
         }).start();
     }
 

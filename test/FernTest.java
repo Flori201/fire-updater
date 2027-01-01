@@ -58,6 +58,15 @@ public class FernTest {
         s.join(5000);
         pruefe(!s.isAlive(), "Sitzung endet mit adb");
 
+        // Gesperrtes adbd: nie "verbunden" anzeigen, sondern sagen, woran es liegt
+        java.util.List<String> texte = new java.util.ArrayList<>();
+        FernKern g = new FernKern("127.0.0.1", port, k[0], k[1], zu, texte::add);
+        Thread s3 = new Thread(() -> { try { g.sitzung(); } catch (IOException ignored) { } });
+        s3.start(); Thread.sleep(800);
+        try (Socket adb = new Socket("127.0.0.1", fernPort)) { adb.setSoTimeout(5000); pruefe(adb.getInputStream().read() < 0, "adb getrennt"); }
+        s3.join(5000);
+        pruefe(!texte.contains("Claude ist verbunden") && texte.get(texte.size() - 1).contains("nicht zu"), "Meldung bei Sperre: " + texte);
+
         // Not-Aus: stop() beendet eine wartende Sitzung sofort
         FernKern w = new FernKern("127.0.0.1", port, k[0], k[1], offen, t -> { });
         Thread s2 = new Thread(() -> { try { w.sitzung(); } catch (IOException ignored) { } });
