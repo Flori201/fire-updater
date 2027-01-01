@@ -69,6 +69,11 @@ public class FernTest {
         s3.join(5000);
         pruefe(!texte.contains("Claude ist verbunden") && texte.get(texte.size() - 1).contains("nicht zu"), "Meldung bei Sperre: " + texte);
 
+        // VPN-Zugang abholen, nur vom echten Pi
+        String[] v = FernKern.holeVpn("127.0.0.1", port, k[0], k[1]);
+        pruefe(v.length == 5 && v[0].equals("PRIV") && v[3].equals("10.66.0.3"), "VPN-Angaben");
+        try { FernKern.holeVpn("127.0.0.1", port, k[0], "00".repeat(32)); pruefe(false, "fremdes Zertifikat beim VPN"); } catch (IOException e) { }
+
         // Not-Aus: stop() beendet eine wartende Sitzung sofort
         FernKern w = new FernKern("127.0.0.1", port, k[0], k[1], offen, t -> { });
         Thread s2 = new Thread(() -> { try { w.sitzung(); } catch (IOException ignored) { } });

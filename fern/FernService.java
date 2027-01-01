@@ -66,6 +66,11 @@ public class FernService extends Service {
         laeuft = true;
         status = "Verbinde …";
         faden = new Thread(() -> {
+            // Lässt das Gerät keinen Zugriff auf sich selbst zu, kommt Claude von außen per VPN
+            if (Build.VERSION.SDK_INT >= 24 && !FernKern.selbstErreichbar(5555)) {
+                vpn(p, host, geheim, abdruck);
+                return;
+            }
             while (!aus) {
                 kern = new FernKern(host, 7301, geheim, abdruck, 5555, t -> status = t);
                 if (aus) break;
@@ -81,6 +86,25 @@ public class FernService extends Service {
         ui.postDelayed(ende, DAUER_MS);
         ui.post(erinnere);
         return START_NOT_STICKY;
+    }
+
+    private void vpn(SharedPreferences p, String host, String geheim, String abdruck) {
+        while (!aus) {
+            try {
+                String angaben = p.getString("vpn", null);
+                if (angaben == null) {
+                    angaben = android.text.TextUtils.join(" ", FernKern.holeVpn(host, 7301, geheim, abdruck));
+                    p.edit().putString("vpn", angaben).apply();
+                }
+                FernVpn.an(this, host, angaben.split(" "));
+                if (aus) FernVpn.aus();                      // inzwischen ausgeschaltet
+                else status = "VPN an – Claude kann jetzt zugreifen";
+                return;
+            } catch (Exception e) {
+                status = "VPN geht nicht: " + e.getMessage();
+            }
+            try { Thread.sleep(10_000); } catch (InterruptedException x) { return; }
+        }
     }
 
     /** Schild oben rechts, sobald "über anderen Apps anzeigen" erlaubt ist (Fire TV: nur per adb). */
@@ -110,6 +134,7 @@ public class FernService extends Service {
         FernKern k = kern;
         if (k != null) new Thread(k::stop).start();      // Netzwerk nicht im UI-Thread
         if (faden != null) faden.interrupt();
+        if (Build.VERSION.SDK_INT >= 24) new Thread(FernVpn::aus).start();
         if (marke != null) try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(marke); } catch (Exception ignored) { }
         if (wach != null && wach.isHeld()) wach.release();
         laeuft = false;

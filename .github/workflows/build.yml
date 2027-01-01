@@ -18,6 +18,7 @@ jobs:
           mkdir -p '.'
           cat > 'gradle.properties' <<'EOF_X'
           org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=true
           EOF_X
           mkdir -p '.'
           cat > 'settings.gradle' <<'EOF_X'
@@ -39,6 +40,7 @@ jobs:
                   applicationId 'de.flori.updater'
                   minSdk 22
                   targetSdk 30
+                  ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
                   versionCode runNo
                   versionName "${runNo}"
               }
@@ -57,16 +59,23 @@ jobs:
                   }
               }
               compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_1_8
-                  targetCompatibility JavaVersion.VERSION_1_8
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+                  coreLibraryDesugaringEnabled true
               }
               lint { checkReleaseBuilds false; abortOnError false }
+          }
+          dependencies {
+              implementation 'com.wireguard.android:tunnel:1.0.20260102'
+              coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
           }
           EOF_X
           mkdir -p 'app/src/main'
           cat > 'app/src/main/AndroidManifest.xml' <<'EOF_X'
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+              <!-- WireGuard braucht Android 7; ältere Sticks nutzen den Updater ohne VPN -->
+              <uses-sdk tools:overrideLibrary="com.wireguard.android.tunnel" />
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />

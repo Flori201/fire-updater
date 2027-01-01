@@ -167,6 +167,25 @@ public class FernKern {
         }
     }
 
+    /** Kann dieses Gerät sein eigenes adb erreichen? Sonst braucht es den VPN-Zugang. */
+    public static boolean selbstErreichbar(int port) {
+        for (String adr : eigeneAdressen()) if (selbstTest(adr, port).equals("ja")) return true;
+        return false;
+    }
+
+    /** VPN-Angaben über die gekoppelte Leitung: {privater Schlüssel, Schlüssel des Pi, Zusatzschlüssel, Adresse, Port}. */
+    public static String[] holeVpn(String host, int port, String geheim, String abdruck) throws IOException {
+        try (SSLSocket s = tls(host, port)) {
+            s.setSoTimeout(15_000);
+            if (!abdruck.equals(abdruckVon(s))) throw new IOException("Das ist nicht dein Pi (Zertifikat passt nicht)");
+            schreibe(s, "auth " + geheim + " fern-vpn");
+            String z = zeile(s.getInputStream());
+            String[] t = z == null ? new String[0] : z.trim().split(" ");
+            if (t.length != 6 || !t[0].equals("vpn")) throw new IOException("Der Pi hat keinen VPN-Zugang hinterlegt");
+            return java.util.Arrays.copyOfRange(t, 1, 6);
+        }
+    }
+
     // ---------------------------------------------------------------- Hilfen
 
     private static SSLSocket tls(String host, int port) throws IOException {

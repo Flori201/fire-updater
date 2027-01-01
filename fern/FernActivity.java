@@ -49,8 +49,7 @@ public class FernActivity extends Activity {
         schalter.setOnClickListener(v -> {
             Intent i = new Intent(this, FernService.class);
             if (FernService.laeuft) stopService(i);
-            else if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
-            else startService(i);
+            else einschalten();
         });
         text(l, "Koppeln (nur einmal): Adresse deines Pi und der Code, den Claude dir nennt.", 16);
         host = feld(l, "Adresse", p.getString("host", ""));
@@ -63,6 +62,30 @@ public class FernActivity extends Activity {
         (p.contains("geheim") ? schalter : host).requestFocus();
     }
 
+    /** Vor dem ersten Mal fragt Fire TV, ob der Updater ein VPN aufbauen darf. */
+    private void einschalten() {
+        if (Build.VERSION.SDK_INT >= 24) {
+            Intent frage = com.wireguard.android.backend.GoBackend.VpnService.prepare(this);
+            if (frage != null) {
+                try { startActivityForResult(frage, 1); return; }
+                catch (Exception e) { meldung.setText("Fire TV zeigt die VPN-Erlaubnis nicht an."); }
+            }
+        }
+        starte();
+    }
+
+    @Override
+    protected void onActivityResult(int anfrage, int ergebnis, Intent daten) {
+        if (anfrage != 1) return;
+        if (ergebnis == RESULT_OK) starte();
+        else meldung.setText("Ohne die VPN-Erlaubnis geht es auf diesem Gerät nicht.");
+    }
+
+    private void starte() {
+        Intent i = new Intent(this, FernService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+    }
+
     private void koppeln() {
         String h = host.getText().toString().trim(), c = code.getText().toString().trim();
         if (h.isEmpty() || c.isEmpty()) { meldung.setText("Bitte Adresse und Code eintragen."); return; }
@@ -73,7 +96,7 @@ public class FernActivity extends Activity {
             String text;
             try {
                 String[] k = FernKern.paare(h, 7301, c);
-                p.edit().putString("host", h).putString("geheim", k[0]).putString("abdruck", k[1]).apply();
+                p.edit().remove("vpn").putString("host", h).putString("geheim", k[0]).putString("abdruck", k[1]).apply();
                 text = "Gekoppelt. Jetzt „Einschalten“ drücken.";
             } catch (Exception e) {
                 text = "Koppeln ging nicht: " + e.getMessage();

@@ -13,6 +13,7 @@ subprocess.run(["javac", "-d", tmp, hier / "fern/FernKern.java", hier / "test/Fe
 subprocess.run([sys.executable, tor, "kopplung", "127.0.0.1"], check=True, env=env, capture_output=True)
 code = subprocess.run([sys.executable, tor, "fern-code"], check=True, env=env, capture_output=True,
                       text=True).stdout.split("Code: ")[1].split()[0].replace("-", "")
+Path(tmp, "fern_vpn").write_text("vpn PRIV PUB PSK 10.66.0.3 51822\n")
 p = subprocess.Popen([sys.executable, tor], env=env, stdout=subprocess.DEVNULL)
 try:
     time.sleep(1.5)
