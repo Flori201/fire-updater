@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/build.yml'
+      - 'fern/**'
   workflow_dispatch:
 permissions:
   contents: write
@@ -67,6 +68,9 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
               <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -89,6 +93,9 @@ jobs:
                       </intent-filter>
                   </activity>
                   <receiver android:name=".InstallReceiver" android:exported="false" />
+                  <activity android:name=".FernActivity" android:exported="false" android:screenOrientation="landscape"
+                      android:windowSoftInputMode="adjustPan|stateHidden" />
+                  <service android:name=".FernService" android:exported="false" />
               </application>
           </manifest>
           EOF_X
@@ -233,7 +240,7 @@ jobs:
                   }
                   findViewById(R.id.btnAll).setOnClickListener(v -> startUpdates(null));
                   findViewById(R.id.btnCheck).setOnClickListener(v -> check());
-                  findViewById(R.id.btnWall).setVisibility(android.view.View.GONE);   // war für Projectivy, LauchX hat eigene Hintergründe
+                  findViewById(R.id.btnWall).setOnClickListener(v -> startActivity(new Intent(this, FernActivity.class)));
                   registerReceiver(wallDone, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
                   findViewById(R.id.btnAll).requestFocus();
                   check();
@@ -716,7 +723,7 @@ jobs:
                       android:layout_marginEnd="16dp" android:background="@drawable/btn_primary" android:text="Alles aktualisieren"
                       android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:textAllCaps="false" />
                   <Button android:id="@+id/btnWall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="72dp"
-                      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@drawable/btn_secondary" android:text="Hintergrund laden"
+                      android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:background="@drawable/btn_secondary" android:text="Fernhilfe"
                       android:textColor="@color/text" android:textSize="20sp" android:textAllCaps="false" />
                   <Button android:id="@+id/btnCheck" android:layout_width="0dp" android:layout_weight="1" android:layout_height="72dp"
                       android:layout_marginStart="16dp" android:background="@drawable/btn_secondary" android:text="Erneut prüfen"
@@ -760,6 +767,8 @@ jobs:
         run: |
           mkdir -p src/app/src/main/res/drawable-nodpi
           cp grafik/ic_updater.png grafik/banner_updater.png src/app/src/main/res/drawable-nodpi/
+      - name: Fernhilfe (liegt als eigene Dateien in fern/)
+        run: cp fern/*.java src/app/src/main/java/de/flori/updater/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
