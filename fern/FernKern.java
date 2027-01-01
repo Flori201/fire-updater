@@ -53,8 +53,15 @@ public class FernKern {
             s.setSoTimeout(60_000);                                  // der Pi meldet sich alle 20 s
             schreibe(s, "auth " + geheim + " fern");
             if (!"ok".equals(zeile(s.getInputStream()))) throw new IOException("Pi lehnt ab – neu koppeln");
-            boolean offen = selbstTest("127.0.0.1", adbPort);
-            schreibe(s, "selbst " + (offen ? "ja" : "nein"));
+            // erst über sich selbst, dann über die eigene WLAN-Adresse
+            String ziel = null;
+            StringBuilder befund = new StringBuilder();
+            for (String adr : eigeneAdressen()) {
+                String e = selbstTest(adr, adbPort);
+                befund.append(adr.equals("127.0.0.1") ? "intern " : "wlan ").append(e).append(' ');
+                if (e.equals("ja")) { ziel = adr; break; }
+            }
+            schreibe(s, "selbst " + befund.toString().trim());
             anzeige.zeige("Verbunden, wartet auf Claude");
             while (true) {
                 String z = zeile(s.getInputStream());
@@ -62,10 +69,12 @@ public class FernKern {
                 if (z.equals("ping")) schreibe(s, "ok");
                 if (z.equals("verbinde")) break;
             }
-            Socket a = offen ? oeffneAdb() : null;
+            Socket a = ziel != null ? oeffneAdb(ziel) : null;
             if (a == null) {
                 schreibe(s, "fehler adb gesperrt");
-                anzeige.zeige("Dieses Gerät lässt den Zugriff auf sich selbst nicht zu");
+                anzeige.zeige(befund.toString().contains("gesperrt") || befund.toString().contains("stumm")
+                        ? "Dieses Gerät lässt den Zugriff auf sich selbst nicht zu"
+                        : "ADB-Debugging ist aus: Einstellungen → Mein Fire TV → Entwickleroptionen");
                 return;
             }
             lokal = a;
@@ -82,10 +91,21 @@ public class FernKern {
         }
     }
 
-    private Socket oeffneAdb() {
+    private static java.util.List<String> eigeneAdressen() {
+        java.util.List<String> l = new java.util.ArrayList<>();
+        l.add("127.0.0.1");
+        try {
+            for (java.net.NetworkInterface n : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces()))
+                for (InetAddress a : java.util.Collections.list(n.getInetAddresses()))
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) l.add(a.getHostAddress());
+        } catch (Exception ignored) { }
+        return l;
+    }
+
+    private Socket oeffneAdb(String ziel) {
         Socket a = new Socket();
         try {
-            a.connect(new InetSocketAddress("127.0.0.1", adbPort), 3000);
+            a.connect(new InetSocketAddress(ziel, adbPort), 3000);
             return a;
         } catch (IOException e) {
             schliesse(a);
@@ -108,9 +128,9 @@ public class FernKern {
     }
 
     /** Antwortet das adb des Geräts auf eine Anfrage von ihm selbst? Fire OS 7 schließt sofort. */
-    public static boolean selbstTest(String host, int port) {
+    public static String selbstTest(String host, int port) {
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 3000);
+            try { s.connect(new InetSocketAddress(host, port), 3000); } catch (IOException e) { return "aus"; }
             s.setSoTimeout(4000);
             byte[] daten = "host::\0".getBytes("US-ASCII");
             int summe = 0;
@@ -119,9 +139,11 @@ public class FernKern {
             p.putInt(0x4e584e43).putInt(0x01000000).putInt(4096).putInt(daten.length).putInt(summe)
                     .putInt(0x4e584e43 ^ 0xffffffff).put(daten);
             s.getOutputStream().write(p.array());
-            return s.getInputStream().read() >= 0;
+            return s.getInputStream().read() >= 0 ? "ja" : "gesperrt";
+        } catch (java.net.SocketTimeoutException e) {
+            return "stumm";
         } catch (IOException e) {
-            return false;
+            return "gesperrt";
         }
     }
 

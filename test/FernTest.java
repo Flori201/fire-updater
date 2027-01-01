@@ -30,8 +30,10 @@ public class FernTest {
         int port = Integer.parseInt(args[0]), fernPort = Integer.parseInt(args[1]);
         String code = args[2];
         int offen = attrappe(false), zu = attrappe(true);
-        pruefe(FernKern.selbstTest("127.0.0.1", offen), "offenes adbd wird erkannt");
-        pruefe(!FernKern.selbstTest("127.0.0.1", zu), "gesperrtes adbd wird erkannt");
+        pruefe(FernKern.selbstTest("127.0.0.1", offen).equals("ja"), "offenes adbd wird erkannt");
+        pruefe(FernKern.selbstTest("127.0.0.1", zu).equals("gesperrt"), "gesperrtes adbd wird erkannt");
+        int frei; try (ServerSocket x = new ServerSocket(0)) { frei = x.getLocalPort(); }
+        pruefe(FernKern.selbstTest("127.0.0.1", frei).equals("aus"), "ausgeschaltetes Debugging wird erkannt");
         try { FernKern.paare("127.0.0.1", port, "AAAA-AAAA"); pruefe(false, "falscher Code"); } catch (IOException e) { }
         String[] k = FernKern.paare("127.0.0.1", port, code.toLowerCase().substring(0, 4) + " " + code.substring(4));
         pruefe(k[0].length() == 64 && k[1].length() == 64, "Geheimnis und Fingerabdruck");
