@@ -33,11 +33,14 @@ public class FernService extends Service {
 
     private final Runnable ende = this::stopSelf;
     private final Runnable erinnere = new Runnable() {
+        private int runde;
+
         @Override
         public void run() {
             zeigeMarke();
-            if (marke == null) Toast.makeText(FernService.this, "Fernhilfe ist an", Toast.LENGTH_LONG).show();
-            ui.postDelayed(this, marke == null ? 5 * 60_000L : 10_000L);
+            // ohne Schild-Erlaubnis alle 5 Minuten ein Hinweis; die Erlaubnis kann jederzeit dazukommen
+            if (marke == null && runde++ % 30 == 0) Toast.makeText(FernService.this, "Fernhilfe ist an", Toast.LENGTH_LONG).show();
+            ui.postDelayed(this, 10_000L);
         }
     };
 
